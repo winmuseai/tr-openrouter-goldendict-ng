@@ -1,6 +1,7 @@
 ### Plan
 
 - [x] 項目落格: 腳本複製入 src, AGENTS.md 複製到根目錄, uv 環境建成, 編譯與空輸入運行驗證通過 (2026-12-02)
+- [x] 密鑰加載統一 (2026-12-04, v0.2.2): API key 改為只認 .env 一種 (腳本同目錄優先, 次項目根目錄), 環境變量 OPENROUTER_API_KEY 不再讀取; 與 bailian-asr-adapter v1.0.2 同口徑
 - [x] 項目檢查 (2026-12-02): 全文讀完, 問題清單如下方 Findings
 - [x] 密鑰治理 (2026-12-02): API key 已由代碼硬編碼改為先讀環境變量 OPENROUTER_API_KEY, 再讀項目根目錄 .env (stdlib 解析); 原 key 已轉入項目 .env (權限 600, .gitignore 排除, 不入 git); 代碼只留 .env.example
 - [x] 修跑偏元兇 (2026-12-02): 「content 為空就回傳 reasoning」的邏輯已整段刪除; 回覆一律經 clean_content 剝除 think 標籤, 清空後跌落下一個模型; max_tokens 按輸入長度放寬 (譯文長度 x3, 上限 4000), 超時按長度放寬 (8 秒起, 上限 30 秒)

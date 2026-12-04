@@ -7,15 +7,12 @@ import re
 from pathlib import Path
 
 # ================= 配置區 =================
-# API key 不寫在代碼裏: 先讀環境變量 OPENROUTER_API_KEY,
-# 再讀項目根目錄的 .env (stdlib 解析, .env 已被 .gitignore 排除, 永不入 git)
+# API key 不寫在代碼裏, 只認 .env 一種: 先找腳本同目錄的 .env,
+# 再找項目根目錄的 .env (stdlib 解析, .env 已被 .gitignore 排除, 永不入 git)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 def load_api_key(env_file: Path | None = None) -> str:
-    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if key:
-        return key
     if env_file is not None:
         candidates = [env_file]
     else:
@@ -115,7 +112,7 @@ def clean_content(text: str) -> str:
 
 def fetch_result(query: str) -> str:
     if not API_KEY:
-        return "翻譯失敗：未設定 OPENROUTER_API_KEY（請放進環境變量或項目根目錄的 .env）。"
+        return "翻譯失敗：未設定 OPENROUTER_API_KEY（請放進腳本同目錄或項目根目錄的 .env）。"
 
     mode = select_mode(query)
     system_prompt = DICTIONARY_SYSTEM_PROMPT if mode == "dictionary" else TRANSLATION_SYSTEM_PROMPT

@@ -17,14 +17,13 @@ from unittest import mock
 SRC = Path(__file__).resolve().parent.parent / "src" / "tr_openrouter_GoldenDict-ng.py"
 
 
-def load_module(env: dict | None = None):
-    """Load the script as a fresh module under a controlled environment."""
+def load_module(key: str | None = None):
+    """Load the script as a fresh module; optionally pin its API_KEY."""
     spec = importlib.util.spec_from_file_location("tr_script", SRC)
     mod = importlib.util.module_from_spec(spec)
-    with mock.patch.dict(os.environ, env or {}, clear=False):
-        if env is not None and "OPENROUTER_API_KEY" not in env:
-            os.environ.pop("OPENROUTER_API_KEY", None)
-        spec.loader.exec_module(mod)
+    spec.loader.exec_module(mod)
+    if key is not None:
+        mod.API_KEY = key
     return mod
 
 
@@ -65,35 +64,32 @@ def chat_payload(content=None, reasoning=None):
 
 
 class KeyLoadingTests(unittest.TestCase):
-    def test_key_from_env(self):
-        mod = load_module({"OPENROUTER_API_KEY": "env-key-123"})
-        self.assertEqual(mod.API_KEY, "env-key-123")
-
     def test_key_from_env_file(self):
         with tempfile.TemporaryDirectory() as td:
             env_path = Path(td) / ".env"
-            env_path.write_text("# comment\nOPENROUTER_API_KEY=file-key-456\n", encoding="utf-8")
-            mod = load_module({})
+            env_path.write_text("# comment\nOPENROUTER_API_KEY=file-key-456\n")
+            mod = load_module()
             self.assertEqual(mod.load_api_key(env_path), "file-key-456")
 
-    def test_env_takes_precedence_over_file(self):
+    def test_env_var_is_ignored(self):
         with tempfile.TemporaryDirectory() as td:
             env_path = Path(td) / ".env"
-            env_path.write_text("OPENROUTER_API_KEY=file-key\n", encoding="utf-8")
+            env_path.write_text("OPENROUTER_API_KEY=file-key-456\n")
+            mod = load_module()
             with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "env-key"}):
-                mod = load_module({"OPENROUTER_API_KEY": "env-key"})
-                self.assertEqual(mod.load_api_key(env_path), "env-key")
+                self.assertEqual(mod.load_api_key(env_path), "file-key-456")
+                self.assertEqual(mod.load_api_key(Path(td) / "nope.env"), "")
 
     def test_missing_key_is_empty(self):
         with tempfile.TemporaryDirectory() as td:
-            mod = load_module({})
+            mod = load_module()
             self.assertEqual(mod.load_api_key(Path(td) / "nope.env"), "")
 
 
 class CleanContentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.mod = load_module({"OPENROUTER_API_KEY": "k"})
+        cls.mod = load_module("k")
 
     def test_strips_think_block(self):
         out = self.mod.clean_content("<think>let me think</think>譯文在這裏")
@@ -110,7 +106,7 @@ class CleanContentTests(unittest.TestCase):
 class ModeSelectionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.mod = load_module({"OPENROUTER_API_KEY": "k"})
+        cls.mod = load_module("k")
 
     def test_single_word_is_dictionary(self):
         self.assertEqual(self.mod.select_mode("serendipity"), "dictionary")
@@ -140,7 +136,7 @@ class ModeSelectionTests(unittest.TestCase):
 class FetchBehaviourTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.mod = load_module({"OPENROUTER_API_KEY": "test-key"})
+        cls.mod = load_module("test-key")
 
     def run_fetch(self, responses, query):
         captured = []
@@ -207,7 +203,7 @@ class FetchBehaviourTests(unittest.TestCase):
 class ScalingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.mod = load_module({"OPENROUTER_API_KEY": "k"})
+        cls.mod = load_module("k")
 
     def test_max_tokens_scales_and_caps(self):
         short = self.mod.compute_max_tokens("hi", "translation")
@@ -223,7 +219,7 @@ class ScalingTests(unittest.TestCase):
 
 class MissingKeyTests(unittest.TestCase):
     def test_no_key_returns_clear_error_without_network(self):
-        mod = load_module({})
+        mod = load_module()
         mod.API_KEY = ""
         with mock.patch.object(urllib.request, "urlopen", side_effect=AssertionError("network!")):
             result = mod.fetch_result("hello")
