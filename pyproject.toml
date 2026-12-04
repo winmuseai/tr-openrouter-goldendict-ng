@@ -1,0 +1,9 @@
+[project]
+name = "tr-openrouter-goldendict-ng"
+version = "0.2.1"
+description = "GoldenDict-ng external translation program powered by OpenRouter LLMs"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
